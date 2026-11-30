@@ -1,0 +1,40 @@
+# The CRM beside a Leo: Relaticle (AGPL-3.0 with its Integration Exception,
+# github.com/relaticle/relaticle), run from its own published image with its name and logo replaced
+# by Leo CRM's (`brand/`). README.md here has the steps.
+#
+# One install for the whole house, one workspace for each business (Mike's go, 30 Nov 2026).
+# Relaticle's own cloud sells workspaces from one install, and its CRM records carry a workspace
+# scope that returns nothing when no workspace is bound, so a business's key reads its own
+# workspace and no other. A copy per business, as signing does, would cost a web server, a worker
+# and a scheduler each.
+#
+# Two changes to Relaticle, both for its trademark policy, which asks a house hosting it for others
+# to use its own name and logo: the logo components, icons and email logo are Leo's, and its text
+# says Leo CRM where it said Relaticle (`brand/rebrand.sh`). Changed, it is a modified version under
+# the AGPL, so this folder is published at github.com/smartleo-ai/leo-crm and the sign in page says
+# so. Beside it, never inside it: the queue worker and the scheduler the image leaves to separate
+# containers, and `house.php`, which the Leo house calls to make a business its workspace and key.
+#
+# To take a new release, change the tag and deploy again; the image brings its database up to date
+# on start.
+FROM ghcr.io/relaticle/relaticle:3.14.1
+
+USER root
+
+# Every process on one machine, started by `run.sh`. The image's own supervisor (s6) has to be the
+# first process on a machine, which on Fly it is not, so the image's start up scripts run as usual
+# (its entrypoint: migrations, caches, the nginx config) and then `run.sh` starts the web server,
+# PHP, the queue worker, the scheduler and `house.php`, and stops the machine if any of them stops,
+# so Fly starts it again whole. The database is the queue: Redis is only needed by Relaticle's chat
+# assistant, which Leo does not use.
+COPY --chown=www-data:www-data house.php provision.php /opt/leo/
+COPY --chmod=755 run.sh /opt/leo/run.sh
+
+# Leo CRM's name and logo in place of Relaticle's.
+COPY --chown=www-data:www-data brand/views/logo-lockup.blade.php brand/views/wordmark.blade.php /var/www/html/resources/views/components/brand/
+COPY --chown=www-data:www-data brand/public/ /var/www/html/public/
+COPY --chmod=755 brand/rebrand.sh /opt/leo/rebrand.sh
+RUN /opt/leo/rebrand.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages
+
+USER www-data
+CMD ["/opt/leo/run.sh"]

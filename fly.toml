@@ -1,0 +1,76 @@
+# The CRM beside a Leo, on Fly.io: one Relaticle for the house, a workspace for each business.
+# README.md here has the steps. Secrets: APP_KEY, DB_URL, MAIL_PASSWORD, CRM_HOUSE_KEY.
+
+app = "smartleo-crm"
+primary_region = "syd"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  APP_NAME = "Leo CRM"
+  APP_ENV = "production"
+  APP_DEBUG = "false"
+  APP_TIMEZONE = "UTC"
+  APP_URL = "https://smartleo-crm.fly.dev"
+  TRUSTED_HOSTS = "smartleo-crm.fly.dev,smartleo-crm.internal,crm.smartleo.ai"
+  TRUSTED_PROXIES = "*"
+  LOG_CHANNEL = "stderr"
+  LOG_LEVEL = "warning"
+  DB_CONNECTION = "pgsql"
+  # No Redis: the database keeps the cache, the sessions and the queue. Relaticle needs Redis only
+  # for its own chat assistant, and Leo is the assistant here.
+  CACHE_STORE = "database"
+  SESSION_DRIVER = "database"
+  QUEUE_CONNECTION = "database"
+  BROADCAST_CONNECTION = "log"
+  # Sign in codes and invitations, through Resend as signing's are. The password is the Resend key.
+  MAIL_MAILER = "smtp"
+  MAIL_HOST = "smtp.resend.com"
+  MAIL_PORT = "587"
+  MAIL_USERNAME = "resend"
+  MAIL_ENCRYPTION = "tls"
+  MAIL_FROM_ADDRESS = "crm@smartleo.ai"
+  MAIL_FROM_NAME = "Leo CRM"
+  REQUIRE_EMAIL_VERIFICATION = "true"
+  # Its sign in page makes an account for any new email. Relaticle has no switch to close that, so
+  # this is the brake: one new account an hour across the install. A stranger who signs up gets an
+  # empty workspace of their own and sees nobody else's. Businesses are made by the house, which
+  # this does not count.
+  RELATICLE_FEATURE_SIGNUP_CHALLENGE = "true"
+  RELATICLE_SIGNUP_MAX_PER_HOUR = "1"
+  RELATICLE_SIGNUP_MAX_PER_IP_PER_DAY = "1"
+  RELATICLE_FEATURE_ONBOARD_SEED = "false"
+  RELATICLE_FEATURE_SOCIAL_AUTH = "false"
+  RELATICLE_FEATURE_SETUP_CONVERSATION = "false"
+  RELATICLE_FEATURE_DOCUMENTATION = "false"
+  AUTORUN_ENABLED = "true"
+  AUTORUN_LARAVEL_MIGRATION = "true"
+  AUTORUN_LARAVEL_MIGRATION_ISOLATION = "false"
+  SSL_MODE = "off"
+
+[[mounts]]
+  source = "crmdata"
+  destination = "/var/www/html/storage/app"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Kept running: the scheduler sends task reminders, and a CRM is used through the day.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "90s"
+    method = "GET"
+    path = "/up"
+    # Fly checks by the machine's own address, which TRUSTED_HOSTS refuses with a 400.
+    [http_service.checks.headers]
+      Host = "smartleo-crm.fly.dev"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "2gb"
