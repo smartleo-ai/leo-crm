@@ -34,7 +34,7 @@ COPY --chmod=755 run.sh /opt/leo/run.sh
 COPY --chown=www-data:www-data brand/views/logo-lockup.blade.php brand/views/wordmark.blade.php /var/www/html/resources/views/components/brand/
 COPY --chown=www-data:www-data brand/public/ /var/www/html/public/
 COPY --chmod=755 brand/rebrand.sh /opt/leo/rebrand.sh
-RUN /opt/leo/rebrand.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages
+RUN /opt/leo/rebrand.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
 
 USER www-data
 CMD ["/opt/leo/run.sh"]

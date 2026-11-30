@@ -16,6 +16,12 @@ for f in $files; do
   perl -pi -e 's/(?<![\\\w\@\/.:-])Relaticle(?![\\\w]|, Inc)/Leo CRM/g' "$f"
 done
 
+# The name its panels give the browser tab, and its API pages' title, which are set in code.
+for f in $(grep -rlI "brandName('Relaticle')" app packages --include=*.php 2>/dev/null || true); do
+  perl -pi -e "s/brandName\('Relaticle'\)/brandName('Leo CRM')/g" "$f"
+done
+perl -pi -e "s/'title' => 'Relaticle API'/'title' => 'Leo CRM API'/" config/scribe.php
+
 # The footer of the sign in pages, in every language Relaticle ships.
 for f in lang/*/auth.php; do
   perl -pi -e "s/'copyright' => '[^']*'/'copyright' => '\xC2\xA9 :year Smart Leo AI. Leo CRM is based on Relaticle, open source under the AGPL. Our source: github.com\/smartleo-ai\/leo-crm'/" "$f"
