@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 require '/var/www/html/vendor/autoload.php';
@@ -54,7 +55,7 @@ try {
             $user = User::query()->create([
                 'name' => mb_substr($name, 0, 80),
                 'email' => $email,
-                // Never used or shown: they sign in with a code sent to their email.
+                // Never used or shown: they are emailed a link to choose their own (below).
                 'password' => Str::random(64),
             ]);
             // The house has their address from their own Leo, where they signed in with it.
@@ -68,6 +69,10 @@ try {
 
         return ['workspace' => $workspace->getKey(), 'key' => $token->plainTextToken, 'new_account' => $user->wasRecentlyCreated];
     });
+    if ($made['new_account']) {
+        // Relaticle signs in with a password, so a new administrator is sent the link to choose one.
+        $made['password_link'] = Password::broker()->sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT;
+    }
 } catch (Throwable $e) {
     answer(500, ['error' => 'The workspace was not made: '.class_basename($e).': '.mb_substr($e->getMessage(), 0, 300)]);
 }
