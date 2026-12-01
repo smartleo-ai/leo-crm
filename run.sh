@@ -9,8 +9,10 @@ cd /var/www/html
 S6_INITIALIZED=true sh /etc/entrypoint.d/10-init-webserver-config.sh || exit 1
 
 worker() {
+  # Every queue Relaticle uses, the way its Horizon config lists them: with only the default one, an
+  # import waited for ever at "Processing column values" (Mike, 1 Dec 2026).
   # `--max-time` ends the worker hourly on purpose, to keep its memory fresh; it is started again.
-  php artisan queue:work --sleep=3 --tries=3 --max-time=3600 --memory=192 &
+  php artisan queue:work --queue=default,imports,chat,emails-priority,emails-sync,emails-import,emails-bulk --sleep=3 --tries=3 --max-time=3600 --memory=192 &
   QUEUE=$!
 }
 

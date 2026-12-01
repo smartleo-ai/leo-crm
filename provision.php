@@ -5,10 +5,13 @@
 // standard output. It sits beside Relaticle and calls Relaticle's own actions, the ones its sign up
 // and its Access Tokens page call, so a workspace made here is the same as one made by hand.
 //
-// The administrator is a Relaticle account of their own, in their name. No password is made for
-// them: they sign in at the CRM's address with their email, and Relaticle sends the code. The key
-// is theirs, pinned to the business's workspace, so it reads that workspace and nothing else even
-// when the same person runs a second business here.
+// The administrator is a Relaticle account of their own, in their name, emailed a link to choose a
+// password. The key is NOT theirs: Relaticle deletes every key a person holds when they reset their
+// password or end their other sessions (`RevokeUserTokens`), which took Leo's key the first time Mike
+// set his (1 Dec 2026). So each workspace has a member of its own called Leo, with no inbox and no
+// way to sign in, and the key is Leo's, pinned to the workspace, reading that workspace and nothing
+// else. Asked again for a business that has its workspace, by the same administrator, it gives Leo a
+// new key in place of the old: the way back when Leo has lost its key.
 
 declare(strict_types=1);
 
@@ -44,8 +47,45 @@ if (! preg_match(Workspace::SLUG_REGEX, $slug) || strlen($slug) > 40 || $busines
 }
 
 $handle = 'leo-'.$slug;
-if (Workspace::query()->where('slug', $handle)->exists()) {
-    answer(409, ['error' => 'That business already has a CRM.']);
+
+/** The workspace's own Leo: a member that holds the key and is never signed in as. */
+function leo_member(Workspace $workspace): User
+{
+    $email = 'leo+'.$workspace->getKey().'@members.smartleo.ai';
+    $leo = User::query()->where('email', $email)->first();
+    if (! $leo instanceof User) {
+        $leo = User::query()->create(['name' => 'Leo', 'email' => $email, 'password' => Str::random(64)]);
+        $leo->forceFill(['email_verified_at' => now()])->save();
+    }
+    if (! $leo->belongsToWorkspace($workspace)) {
+        $workspace->users()->attach($leo, ['role' => 'member']);
+    }
+
+    return $leo->fresh();
+}
+
+function leo_key(Workspace $workspace): string
+{
+    $leo = leo_member($workspace);
+    $leo->tokens()->delete();
+    $token = $leo->createToken('Leo', $leo->grantableTokenPermissions($workspace->getKey()));
+    $token->accessToken->forceFill(['workspace_id' => $workspace->getKey(), 'expires_at' => null])->save();
+
+    return $token->plainTextToken;
+}
+
+$existing = Workspace::query()->where('slug', $handle)->first();
+if ($existing instanceof Workspace) {
+    $owner = User::query()->find($existing->user_id);
+    if (! $owner instanceof User || strtolower((string) $owner->email) !== $email) {
+        answer(409, ['error' => 'That business already has a CRM, made by someone else.']);
+    }
+    try {
+        $key = DB::transaction(fn (): string => leo_key($existing));
+    } catch (Throwable $e) {
+        answer(500, ['error' => 'Leo was not given a new key: '.class_basename($e).': '.mb_substr($e->getMessage(), 0, 300)]);
+    }
+    answer(200, ['workspace' => $existing->getKey(), 'key' => $key, 'new_account' => false, 'again' => true]);
 }
 
 try {
@@ -64,10 +104,7 @@ try {
 
         $workspace = resolve(CreateWorkspace::class)->create($user, ['name' => mb_substr($business, 0, 120), 'slug' => $handle]);
 
-        $token = $user->createToken('Leo', $user->grantableTokenPermissions($workspace->getKey()));
-        $token->accessToken->forceFill(['workspace_id' => $workspace->getKey(), 'expires_at' => null])->save();
-
-        return ['workspace' => $workspace->getKey(), 'key' => $token->plainTextToken, 'new_account' => $user->wasRecentlyCreated];
+        return ['workspace' => $workspace->getKey(), 'key' => leo_key($workspace), 'new_account' => $user->wasRecentlyCreated];
     });
     if ($made['new_account']) {
         // Relaticle signs in with a password, so a new administrator is sent the link to choose one.
