@@ -36,7 +36,10 @@ COPY --chown=www-data:www-data brand/public/ /var/www/html/public/
 COPY --chmod=755 brand/rebrand.sh /opt/leo/rebrand.sh
 COPY --chmod=755 brand/norela.sh /opt/leo/norela.sh
 COPY --chmod=755 brand/mail.sh /opt/leo/mail.sh
-RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
+COPY --chown=www-data:www-data brand/deals/PeopleOpportunitiesRelationManager.php /var/www/html/app/Filament/Resources/PeopleResource/RelationManagers/OpportunitiesRelationManager.php
+COPY --chown=www-data:www-data brand/deals/CompanyOpportunitiesRelationManager.php /var/www/html/app/Filament/Resources/CompanyResource/RelationManagers/OpportunitiesRelationManager.php
+COPY --chmod=755 brand/deals.sh /opt/leo/deals.sh
+RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
 
 USER www-data
 CMD ["/opt/leo/run.sh"]
