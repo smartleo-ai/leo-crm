@@ -39,7 +39,13 @@ COPY --chmod=755 brand/mail.sh /opt/leo/mail.sh
 COPY --chown=www-data:www-data brand/deals/PeopleOpportunitiesRelationManager.php /var/www/html/app/Filament/Resources/PeopleResource/RelationManagers/OpportunitiesRelationManager.php
 COPY --chown=www-data:www-data brand/deals/CompanyOpportunitiesRelationManager.php /var/www/html/app/Filament/Resources/CompanyResource/RelationManagers/OpportunitiesRelationManager.php
 COPY --chmod=755 brand/deals.sh /opt/leo/deals.sh
-RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
+COPY --chmod=755 company-views.sh /opt/leo/company-views.sh
+COPY --chown=www-data:www-data lock/LeoHouseFieldsServiceProvider.php /var/www/html/app/Providers/LeoHouseFieldsServiceProvider.php
+COPY --chmod=755 lock/lock.sh /opt/leo/lock.sh
+COPY --chmod=755 people-overview.sh /opt/leo/people-overview.sh
+COPY --chown=www-data:www-data sales/SalesColumns.php /var/www/html/app/Filament/Leo/SalesColumns.php
+COPY --chmod=755 sales.sh /opt/leo/sales.sh
+RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
 
 USER www-data
 CMD ["/opt/leo/run.sh"]

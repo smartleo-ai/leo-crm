@@ -44,6 +44,23 @@ primary_region = "syd"
   RELATICLE_FEATURE_SOCIAL_AUTH = "false"
   RELATICLE_FEATURE_SETUP_CONVERSATION = "false"
   RELATICLE_FEATURE_DOCUMENTATION = "false"
+  # Each person's own Gmail or Outlook, connected under Settings, Email accounts: every email filed
+  # under the person and company it is with, and the calendar's meetings beside them (Mike, 1 Dec
+  # 2026). Google signs in through Leo's own registration (GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET
+  # are secrets, the same values as Leo's GOOGLE_*), asking only what Leo asks (`brand/mail.sh`).
+  # The first import goes back a year; the rest arrives every five minutes on the CRM's own
+  # scheduler, in the cloud.
+  RELATICLE_FEATURE_EMAIL_INTEGRATION = "true"
+  GMAIL_REDIRECT_URI = "https://crm.smartleo.ai/email-accounts/callback/gmail"
+  # Outlook and Microsoft 365 through Leo's Microsoft app (AZURE_CLIENT_ID and AZURE_CLIENT_SECRET
+  # are secrets, Leo's MICROSOFT_*); "common" takes work and personal accounts alike.
+  AZURE_REDIRECT_URI = "https://crm.smartleo.ai/email-accounts/callback/azure"
+  AZURE_TENANT_ID = "common"
+  EMAIL_SYNC_INITIAL_DAYS = "365"
+  # A group send from the CRM goes out within the hour, not over a working day at Relaticle's default
+  # of 12 an hour; the daily cap stays well under Gmail's own 2,000 for a Workspace account.
+  EMAIL_DEFAULT_HOURLY_LIMIT = "60"
+  EMAIL_DEFAULT_DAILY_LIMIT = "300"
   AUTORUN_ENABLED = "true"
   AUTORUN_LARAVEL_MIGRATION = "true"
   AUTORUN_LARAVEL_MIGRATION_ISOLATION = "false"
