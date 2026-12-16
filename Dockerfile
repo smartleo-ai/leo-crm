@@ -45,7 +45,10 @@ COPY --chmod=755 lock/lock.sh /opt/leo/lock.sh
 COPY --chmod=755 people-overview.sh /opt/leo/people-overview.sh
 COPY --chown=www-data:www-data sales/SalesColumns.php /var/www/html/app/Filament/Leo/SalesColumns.php
 COPY --chmod=755 sales.sh /opt/leo/sales.sh
-RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
+COPY --chown=www-data:www-data mass/MassSendNotice.php /var/www/html/app/Filament/Leo/MassSendNotice.php
+COPY mass/patch.php /opt/leo/mass-patch.php
+COPY --chmod=755 mass-send.sh /opt/leo/mass-send.sh
+RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && /opt/leo/mass-send.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
 
 USER www-data
 CMD ["/opt/leo/run.sh"]

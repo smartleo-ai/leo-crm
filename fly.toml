@@ -61,6 +61,7 @@ primary_region = "syd"
   # of 12 an hour; the daily cap stays well under Gmail's own 2,000 for a Workspace account.
   EMAIL_DEFAULT_HOURLY_LIMIT = "60"
   EMAIL_DEFAULT_DAILY_LIMIT = "300"
+  EMAIL_MAX_QUEUED_PER_USER = "1500"
   AUTORUN_ENABLED = "true"
   AUTORUN_LARAVEL_MIGRATION = "true"
   AUTORUN_LARAVEL_MIGRATION_ISOLATION = "false"
