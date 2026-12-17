@@ -5,8 +5,8 @@
 // standard output. It sits beside Relaticle and calls Relaticle's own actions, the ones its sign up
 // and its Access Tokens page call, so a workspace made here is the same as one made by hand.
 //
-// The administrator is a Relaticle account of their own, in their name, emailed a link to choose a
-// password. The key is NOT theirs: Relaticle deletes every key a person holds when they reset their
+// The administrator is a Relaticle account of their own, in their name, signed in by Open CRM in their
+// Leo with no password to choose (`leo_sign_in`, 17 Dec 2026). The key is NOT theirs: Relaticle deletes every key a person holds when they reset their
 // password or end their other sessions (`RevokeUserTokens`), which took Leo's key the first time Mike
 // set his (1 Dec 2026). So each workspace has a member of its own called Leo, with no inbox and no
 // way to sign in, and the key is Leo's, pinned to the workspace, reading that workspace and nothing
@@ -26,8 +26,8 @@ use App\Models\TablePreference;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 require '/var/www/html/vendor/autoload.php';
@@ -60,7 +60,8 @@ const LEO_SALES_VIEW = 'Sales table';
 // Leo brain and anyone they bring in can amend the CRM). Asked by their Leo when they press Open CRM, never
 // on a clock. Leo's administrator is an Admin there; everybody else a Member, who adds, changes and deletes
 // records but not the fields or the people. A role given in the CRM by hand is never lowered: an Admin
-// made by the owner stays one. A new account is emailed the link to choose a password.
+// made by the owner stays one. Each time, they are given a sign in good once and for two minutes, which
+// their Leo opens for them (Mike, 17 Dec 2026): no password to choose, no email to wait for.
 if (($asked['action'] ?? '') === 'member') {
     $role = ($asked['role'] ?? '') === 'admin' ? 'admin' : 'member';
     $workspace = Workspace::query()->where('slug', $handle)->first();
@@ -82,7 +83,7 @@ if (($asked['action'] ?? '') === 'member') {
                 $new = true;
             }
             if ((string) $workspace->user_id === (string) $user->getKey()) {
-                return ['role' => 'owner', 'new_account' => $new];
+                return ['role' => 'owner', 'new_account' => $new, 'user' => $user];
             }
             $had = $workspace->users()->where('users.id', $user->getKey())->first()?->membership?->role;
             if ($had === null) {
@@ -96,11 +97,10 @@ if (($asked['action'] ?? '') === 'member') {
                 $user->forceFill(['current_workspace_id' => $workspace->getKey()])->save();
             }
 
-            return ['role' => $had, 'new_account' => $new];
+            return ['role' => $had, 'new_account' => $new, 'user' => $user];
         });
-        if ($made['new_account']) {
-            $made['password_link'] = Password::broker()->sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT;
-        }
+        $made['sign_in'] = leo_sign_in($made['user'], $workspace);
+        unset($made['user']);
     } catch (Throwable $e) {
         answer(500, ['error' => 'They were not added: '.class_basename($e).': '.mb_substr($e->getMessage(), 0, 300)]);
     }
@@ -109,6 +109,19 @@ if (($asked['action'] ?? '') === 'member') {
         rescue(fn () => leo_sales($workspace), report: true);
     }
     answer(200, $made);
+}
+
+/**
+ * A sign in to the CRM for somebody their Leo has signed in already: the path to send their browser to,
+ * good once and for two minutes (`signin/SignInController.php` takes it). Only the token's hash is kept.
+ */
+function leo_sign_in(User $user, Workspace $workspace): string
+{
+    $token = Str::random(48);
+    Cache::put('leo.sign-in:'.hash('sha256', $token),
+        ['user' => (string) $user->getKey(), 'workspace' => (string) $workspace->getKey()], now()->addMinutes(2));
+
+    return '/leo/sign-in/'.$token;
 }
 
 /** The workspace's own Leo: a member that holds the key and is never signed in as. */
@@ -307,10 +320,8 @@ try {
 
         return ['workspace' => $workspace->getKey(), 'key' => leo_key($workspace), 'new_account' => $user->wasRecentlyCreated];
     });
-    if ($made['new_account']) {
-        // Relaticle signs in with a password, so a new administrator is sent the link to choose one.
-        $made['password_link'] = Password::broker()->sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT;
-    }
+    // No password email: Open CRM in their Leo signs them in (`leo_sign_in`). Forgot password on the CRM's
+    // own sign in page still gives them one, for signing in without Leo.
 } catch (Throwable $e) {
     answer(500, ['error' => 'The workspace was not made: '.class_basename($e).': '.mb_substr($e->getMessage(), 0, 300)]);
 }

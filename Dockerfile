@@ -48,7 +48,11 @@ COPY --chmod=755 sales.sh /opt/leo/sales.sh
 COPY --chown=www-data:www-data mass/MassSendNotice.php /var/www/html/app/Filament/Leo/MassSendNotice.php
 COPY mass/patch.php /opt/leo/mass-patch.php
 COPY --chmod=755 mass-send.sh /opt/leo/mass-send.sh
-RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && /opt/leo/mass-send.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
+# Open CRM in Leo signs the person in, with no password (Mike, 17 Dec 2026): `signin/`.
+COPY --chown=www-data:www-data signin/LeoSignInServiceProvider.php /var/www/html/app/Providers/LeoSignInServiceProvider.php
+COPY --chown=www-data:www-data signin/SignInController.php /var/www/html/app/Http/Controllers/Leo/SignInController.php
+COPY --chmod=755 signin/signin.sh /opt/leo/signin.sh
+RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && /opt/leo/mass-send.sh && /opt/leo/signin.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
 
 USER www-data
 CMD ["/opt/leo/run.sh"]
