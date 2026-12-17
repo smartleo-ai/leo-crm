@@ -52,7 +52,15 @@ COPY --chmod=755 mass-send.sh /opt/leo/mass-send.sh
 COPY --chown=www-data:www-data signin/LeoSignInServiceProvider.php /var/www/html/app/Providers/LeoSignInServiceProvider.php
 COPY --chown=www-data:www-data signin/SignInController.php /var/www/html/app/Http/Controllers/Leo/SignInController.php
 COPY --chmod=755 signin/signin.sh /opt/leo/signin.sh
-RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && /opt/leo/mass-send.sh && /opt/leo/signin.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
+# Many people in one call, for a store's customers (ticket 244): `bulk/`.
+COPY --chown=www-data:www-data bulk/LeoBulkServiceProvider.php /var/www/html/app/Providers/LeoBulkServiceProvider.php
+COPY --chown=www-data:www-data bulk/PeopleBulkController.php /var/www/html/app/Http/Controllers/Leo/PeopleBulkController.php
+COPY --chmod=755 bulk/bulk.sh /opt/leo/bulk.sh
+# What was sent to many people at once, for Leo to read (Mike, 17 Dec 2026): `sent/`.
+COPY --chown=www-data:www-data sent/LeoSentServiceProvider.php /var/www/html/app/Providers/LeoSentServiceProvider.php
+COPY --chown=www-data:www-data sent/SentEmailsController.php /var/www/html/app/Http/Controllers/Leo/SentEmailsController.php
+COPY --chmod=755 sent/sent.sh /opt/leo/sent.sh
+RUN /opt/leo/rebrand.sh && /opt/leo/norela.sh && /opt/leo/mail.sh && /opt/leo/deals.sh && /opt/leo/company-views.sh && /opt/leo/lock.sh && /opt/leo/people-overview.sh && /opt/leo/sales.sh && /opt/leo/mass-send.sh && /opt/leo/signin.sh && /opt/leo/bulk.sh && /opt/leo/sent.sh && chown -R www-data:www-data /var/www/html/lang /var/www/html/resources /var/www/html/packages /var/www/html/app /var/www/html/config
 
 USER www-data
 CMD ["/opt/leo/run.sh"]
