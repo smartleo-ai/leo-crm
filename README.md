@@ -7,6 +7,8 @@ published image (version 3.14.1) with these changes:
 - Leo CRM's name and logo in place of Relaticle's, in the interface, the icons and the emails
   (`brand/`, applied at build time by `brand/rebrand.sh`). Relaticle's copyright and licence notices
   are kept.
+- The line in `robots.txt` that names Relaticle's own sitemap is removed (`brand/rebrand.sh`). The crawler
+  rules are Relaticle's.
 - The web server, PHP, the queue worker and the scheduler started together on one machine (`run.sh`).
 - `house.php` and `provision.php`: a private endpoint that makes a business its workspace and an API
   key pinned to that workspace, through Relaticle's own actions.

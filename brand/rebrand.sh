@@ -27,6 +27,17 @@ for f in lang/*/auth.php; do
   perl -pi -e "s/'copyright' => '[^']*'/'copyright' => '\xC2\xA9 :year Smart Leo AI. Leo CRM is based on Relaticle, open source under the AGPL. Our source: github.com\/smartleo-ai\/leo-crm'/" "$f"
 done
 
+# robots.txt: Relaticle's names its own site's sitemap, and Leo CRM serves none, so that line goes. The
+# crawler rules stay. Never block every page: the pages send noindex, and Google has to be able to
+# fetch a page to see it.
+robots=public/robots.txt
+perl -ni -e 'print unless /^\s*Sitemap\s*:/i' "$robots"
+if grep -qi "relaticle" "$robots" || grep -qiE '^[[:space:]]*Disallow[[:space:]]*:[[:space:]]*/[*]?[[:space:]]*(#.*)?$' "$robots"; then
+  echo "rebrand: robots.txt still names Relaticle, or blocks every page:" >&2
+  cat "$robots" >&2
+  exit 1
+fi
+
 # Nothing a person reads may still say Relaticle as a product name. Code names and legal notices may.
 left=$(grep -rnI "Relaticle" lang/en resources/views | perl -ne 'print if /(?<![\\\w\@\/.:-])Relaticle(?![\\\w]|, Inc)/ && !/based on Relaticle/' || true)
 if [ -n "$left" ]; then
